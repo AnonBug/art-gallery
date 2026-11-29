@@ -81,3 +81,10 @@
 #gallery.is-hovering-doorway~.center-reticle::after{opacity:.65;transform:translate(-50%,-50%) scale(1)}
 
 #app:not(.is-mouse-look) #gallery.is-hovering-doorway canvas{cursor:pointer}
+
+.analytics-notice{margin-top:28px;padding-top:18px;border-top:1px solid #b7a98655;font-size:12px}
+.analytics-notice summary{cursor:pointer;padding:8px 0;min-height:36px;color:var(--ink)}
+.analytics-notice summary:focus-visible{outline:2px solid #897447;outline-offset:4px}
+.analytics-notice button{display:block;margin-top:8px;background:#e4ddca;color:var(--ink);border-color:#9b8e6b66;min-height:44px;font-size:12px}
+.analytics-notice button:hover{background:#d8cfb7}
+.analytics-notice button:disabled{cursor:default;opacity:.7}

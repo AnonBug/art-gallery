@@ -40,6 +40,18 @@ function floorGallery(Gallery){
  return g;
 }
 
+test('展厅访问只在实际换厅时通知，厅内移动和门洞不重复计数',async()=>{
+ const {Gallery}=await loadGallery(),g=floorGallery(Gallery),visited=[];
+ g.onRoomChange=id=>visited.push(id);
+ for(const id of ['rembrandt','leonardo','rembrandt']){
+  const room=museumLayout.roomFor(id);g.camera.position.set(room.x,1.65,room.z);
+  for(let frame=0;frame<60;frame++)g.reportRoom();
+  g.camera.position.x+=1;g.reportRoom();
+  g.camera.position.set(999,1.65,999);g.reportRoom();
+ }
+ assert.deepEqual(visited,['rembrandt','leonardo','rembrandt']);
+});
+
 test('实际建筑在四向门洞处没有实体墙遮挡，转角门外仍有墙且小厅射灯位于天花内',async()=>{
  const {Gallery}=await loadGallery(1.65),g=floorGallery(Gallery);
  Object.assign(g,{scene:new THREE.Scene(),roomRoots:new Map(),pictureLights:[]});g.renderer.capabilities={getMaxAnisotropy:()=>1};

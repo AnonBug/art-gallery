@@ -17,11 +17,11 @@ async function fixture(){
  const document={createElement:()=>new Element(),activeElement:focus,body:{append(){}}};
  const source=(await fs.readFile(new URL('../src/hall-browser.ts',import.meta.url),'utf8')).replaceAll('import.meta.env.BASE_URL',JSON.stringify('/'));
  const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- const exports={},captures=[],changes=[],entered=[];
+ const exports={},captures=[],changes=[],entered=[],previews=[];
  const modules={'./museum-layout.mjs':{rooms},'./asset-path.mjs':{assetPath},'./sculpture-model':{sculptures:[{room:'sculpture'},{room:'nefertiti'}]}};
  vm.runInNewContext(code,{exports,require:id=>modules[id],document});
- const browser=new exports.HallBrowser([],async id=>{captures.push(id);return 'data:image/webp;base64,preview';},id=>entered.push(id),()=>changes.push(browser.isOpen));
- return {browser,cards,captures,changes,entered,focus};
+ const browser=new exports.HallBrowser([],async id=>{captures.push(id);return 'data:image/webp;base64,preview';},id=>entered.push(id),()=>changes.push(browser.isOpen),id=>previews.push(id));
+ return {browser,cards,captures,changes,entered,previews,focus};
 }
 
 test('首次加载不显示展厅选择或生成预览，首次手动打开也能直接关闭返回漫游',async()=>{
@@ -39,10 +39,13 @@ test('首次加载不显示展厅选择或生成预览，首次手动打开也�
 });
 
 test('按需打开时选择当前展厅，选择其他展厅后可前往且关闭切换面板',async()=>{
- const {browser,cards,entered}=await fixture();
+ const {browser,cards,entered,previews}=await fixture();
  browser.open('sculpture');await Promise.resolve();
+ assert.deepEqual(previews,[],'默认选中当前厅不作为主动预览');
  assert.equal(cards.find(c=>c.dataset.room==='sculpture').attributes.get('aria-pressed'),'true');
  cards.find(c=>c.dataset.room==='leonardo').dispatchEvent(new Event('click'));await Promise.resolve();
+ cards.find(c=>c.dataset.room==='leonardo').dispatchEvent(new Event('click'));await Promise.resolve();
+ assert.deepEqual(previews,['leonardo'],'同一张展厅卡片不重复计预览');
  browser.root.querySelector('#hall-enter').dispatchEvent(new Event('click'));
  assert.equal(browser.isOpen,false);assert.deepEqual(entered,['leonardo']);
 });

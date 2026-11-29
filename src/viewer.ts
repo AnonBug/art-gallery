@@ -9,6 +9,7 @@ interface ArtworkView {x:number;y:number;zoom:number}
 export class ArtViewer {
  private jobs=new Set<TileJob>();
  private failedTiles=new Set<OpenSeadragon.Tile>();
+ private reportedErrors=new Set<string>();
  private viewer: OpenSeadragon.Viewer | null = null;
  private artwork: Artwork | null = null;
  private pendingView: ArtworkView | null = null;
@@ -21,7 +22,7 @@ export class ArtViewer {
  private stage: HTMLElement;
  private status: HTMLElement;
  private diagnostic: HTMLElement;
- constructor(private onInfo: (a:Artwork)=>void, private onChange: (open:boolean,resume?:boolean)=>void, private collection:Artwork[]) {
+ constructor(private onInfo: (a:Artwork)=>void, private onChange: (open:boolean,resume?:boolean)=>void, private collection:Artwork[],private onLoadState:(state:'error'|'recovered',stage:'dzi'|'tile'|'timeout',status?:number)=>void=()=>{}) {
   this.root=document.createElement('section');this.root.className='viewer-overlay';this.root.hidden=true;
   this.root.setAttribute('role','dialog');this.root.setAttribute('aria-modal','true');this.root.setAttribute('aria-label','高清看画');
   this.root.innerHTML=`<div class="viewer-stage" id="osd"></div>
@@ -90,10 +91,10 @@ export class ArtViewer {
   if(wasHome)viewport.goHome(true);
   viewport.applyConstraints();this.viewer.navigator?.updateSize();this.viewer.forceRedraw();this.updateDiagnostic();
  }
- private fail(message:string){clearTimeout(this.timer);this.status.hidden=false;this.status.innerHTML='';const p=document.createElement('p');p.textContent=message;const b=document.createElement('button');b.textContent='重新加载';this.status.append(p,b);this.log(`错误: ${message}`);}
+ private fail(message:string,stage:'dzi'|'tile'|'timeout',status?:number){clearTimeout(this.timer);this.status.hidden=false;this.status.innerHTML='';const p=document.createElement('p');p.textContent=message;const b=document.createElement('button');b.textContent='重新加载';this.status.append(p,b);this.log(`错误: ${message}`);if(!this.reportedErrors.has(stage)){this.reportedErrors.add(stage);this.onLoadState('error',stage,status);}}
  private mount(view:ArtworkView|null=null){
   this.pendingView=view;
-  this.destroy();const a=this.artwork;if(!a)return;
+  this.destroy();this.reportedErrors.clear();const a=this.artwork;if(!a)return;
   const generation=this.generation;const source=a.detail;
   this.root.querySelector('#viewer-title')!.textContent=a.title;
   (this.root.querySelector('#viewer-title') as HTMLElement).title=`高清细看 · ${source.width} × ${source.height} 像素`;
@@ -112,21 +113,21 @@ export class ArtViewer {
     viewportMargins:this.viewMargins(),minZoomImageRatio:.8,homeFillsViewer:false,immediateRender:false};
   this.viewer=OpenSeadragon(options);
   this.log(`加载 ${a.id} ${source.dzi} / DPR=${OpenSeadragon.pixelDensityRatio}`);
-  this.timer=window.setTimeout(()=>{if(generation===this.generation)this.fail('载入超时，请检查网络连接后重试。');},25000);
+  this.timer=window.setTimeout(()=>{if(generation===this.generation)this.fail('载入超时，请检查网络连接后重试。','timeout');},25000);
   const viewer=this.viewer;let firstTile=true;
   viewer.addHandler('open',()=>{if(generation!==this.generation)return;const source=viewer.world.getItemAt(0).source as unknown as {downloadTileStart:(job:TileJob)=>void};const start=source.downloadTileStart;source.downloadTileStart=(job)=>{this.jobs.add(job);const finish=job.finish;job.finish=(...args)=>{this.jobs.delete(job);finish.apply(job,args);const image=job.userData.image;if(image?.src.startsWith('blob:'))URL.revokeObjectURL(image.src);};start.call(source,job);};this.resize();if(this.pendingView)this.restoreView(this.pendingView);this.pendingView=null;this.log('DZI 打开成功');});
   viewer.addHandler('tile-drawn',()=>{if(generation!==this.generation)return;clearTimeout(this.timer);if(firstTile){firstTile=false;this.log('首张瓦片已绘制');}if(!this.failedTiles.size)this.status.hidden=true;});
   viewer.addHandler('tile-loaded',event=>{
    if(generation!==this.generation||!this.failedTiles.delete(event.tile))return;
-   if(!this.failedTiles.size){this.status.hidden=true;this.log('失败瓦片已自动恢复');}
+   if(!this.failedTiles.size){this.status.hidden=true;this.log('失败瓦片已自动恢复');if(this.reportedErrors.delete('tile'))this.onLoadState('recovered','tile');}
    else this.updateDiagnostic();
   });
-  viewer.addHandler('open-failed',()=>{if(generation===this.generation)this.fail('无法打开高清图像，请重试。');});
+  viewer.addHandler('open-failed',()=>{if(generation===this.generation)this.fail('无法打开高清图像，请重试。','dzi');});
   viewer.addHandler('tile-load-failed',event=>{
    if(generation!==this.generation)return;
    this.failedTiles.add(event.tile);
    this.log(`瓦片 ${event.tile.toString()} / HTTP ${event.tileRequest?.status??'未知'} / ${event.message}`);
-   this.fail(`部分瓦片加载失败：${event.message||'图像资源不可用'}`);
+   this.fail(`部分瓦片加载失败：${event.message||'图像资源不可用'}`,'tile',event.tileRequest?.status);
   });
   viewer.addHandler('animation-finish',()=>this.log(`缩放 ${viewer.viewport.getZoom().toFixed(3)}`));
   viewer.addHandler('resize',()=>this.updateDiagnostic());

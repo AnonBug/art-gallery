@@ -106,6 +106,36 @@ npm run assets:check:local # 仅资源维护时：完整本地资源的像素、
 SHARP_IGNORE_GLOBAL_LIBVIPS=1 npm ci
 ```
 
+## 访问统计与加载错误
+
+埋点沿用「名画在哪里」的 Umami Cloud 方案。构建时设置 `VITE_UMAMI_WEBSITE_ID`、`VITE_UMAMI_SCRIPT_URL=https://cloud.umami.is/script.js` 和 `VITE_UMAMI_DOMAINS=anonbug.github.io`；ID 和域名均为公开配置，不使用 API 密钥。可在 CI 环境或 `.env.production.local` 提供，修改后重新构建部署。缺少配置、本地开发、域名不匹配、DNT 开启或访客已退出时均不加载统计脚本。即使统计服务被拦截或超时，也不影响画廊浏览。
+
+`src/analytics.ts` 负责脚本加载、最多20项的异步队列、事件发送与退出；`src/analytics-pages.ts` 只从馆藏和展厅目录生成虚拟页面，不读取浏览器的查询参数或任意哈希。关闭自动页面/点击采集，由应用状态主动上报：
+
+| 页面 | 统计路径 |
+| --- | --- |
+| 展厅（初始、步行跨厅、门洞导航、直接切换） | `/art-gallery/#/halls/<id>` |
+| 展厅选择面板 | `/art-gallery/#/halls` |
+| 高清绘画、上一幅/下一幅 | `/art-gallery/#/artworks/<id>/view` |
+| 雕塑细看 | `/art-gallery/#/sculptures/<id>/view` |
+| 从展厅打开作品介绍 | `/art-gallery/#/artworks/<id>/info` 或 `/art-gallery/#/sculptures/<id>/info` |
+
+查看器内的介绍、帮助、缩放和诊断不增加页面浏览量。连续相同页面去重，返回已访问的展厅或作品正常计一次；同一次操作内关闭面板和换厅合并为最终状态。路径是统计标识，不是可直接导航的深链接。
+
+| 自定义事件 | 触发与字段 |
+| --- | --- |
+| `gallery_enter` | 点击开始/继续漫游按钮；`hall`，不代表指针锁定一定成功 |
+| `gallery_hall_preview` | 主动选择另一张展厅卡；`hall` |
+| `gallery_hall_select` | 点击前往展厅；`hall` |
+| `gallery_info_open` | 打开作品介绍；`kind`、`artwork`、`source` |
+| `gallery_help_open` | 打开操作帮助 |
+| `gallery_viewer_error` | 绘画 DZI、瓦片、超时或雕塑载入失败；`kind`、`artwork`、`stage`，可用时附 `status` |
+| `gallery_viewer_recovered` | 同轮失败瓦片全部自动恢复；`kind`、`artwork`、`stage=tile` |
+
+事件保留触发时的页面。`artwork` 为「作品名 [目录ID]」，`hall` 为厅名；不传每张瓦片、资源完整地址、原始报错、鼠标坐标或连续移动轨迹。同轮瓦片错误只报一次，恢复后再次失败或手动重新加载可以开启新一轮。HTTP `0` 可能是网络、CORS 或请求中断，不能仅靠它认定网速问题；具体错误继续在本地诊断面板查看。统计不保证离页前送达，也不代替资源监控。
+
+当前 `.env.production` 保存公开配置，沿用「名画在哪里」的 Umami 站点 `8eb9eaf5-f557-4262-aefe-f3ea7aeada0a`，无需额外站点名额。[打开统计看板](https://cloud.umami.is/analytics/us/websites/8eb9eaf5-f557-4262-aefe-f3ea7aeada0a)，按 URL 包含 `/art-gallery/` 筛选画廊，并用 `gallery_` 前缀区分事件；未筛选的总览包含两个项目。以后使用独立站点，只需替换 ID。访客可在「? → 访问统计说明」关闭本浏览器统计；`umami.disabled` 与同域名的名画项目共用，存储不可用时仍会停用本次访问。页面说明数据保存在美国区域、访客数为去重估算，不提供屏幕或操作回放。
+
 ## 交互行为
 
 - 电脑：首次点击「开始漫游」启用原生鼠标锁定并隐藏箭头；上下左右移动鼠标看向，WASD / 方向键移动。中心准星既是视线中心，也是点击位置。按 Esc 释放鼠标并暂停漫游，点击展厅继续。打开介绍或高清也会释放鼠标；点击关闭返回展厅时直接恢复漫游，按 Esc 关闭则保持暂停。手机保留摇杆、拖动和直接点按。

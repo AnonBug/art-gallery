@@ -9,7 +9,7 @@ export class SculptureViewer {
  private observer:ResizeObserver|null=null;private token=0;private previousFocus:HTMLElement|null=null;
  private grid:THREE.GridHelper|null=null;private model:THREE.Group|null=null;private scene:THREE.Scene|null=null;
  private camera=new THREE.PerspectiveCamera(42,1,.01,100);private distance=5;private sculpture:Sculpture|null=null;
- constructor(private onChange:(open:boolean,resume?:boolean)=>void,private onInfo:(s:Sculpture)=>void){
+ constructor(private onChange:(open:boolean,resume?:boolean)=>void,private onInfo:(s:Sculpture)=>void,private onLoadError:()=>void=()=>{}){
   this.root.className='sculpture-overlay';this.root.hidden=true;this.root.setAttribute('role','dialog');this.root.setAttribute('aria-modal','true');this.root.setAttribute('aria-labelledby','sculpture-title');
   this.root.innerHTML=`<header class="sculpture-header"><div><span class="eyebrow">雕塑 / SCULPTURE STUDY</span><h2 id="sculpture-title"></h2></div><div><button id="sculpture-info">作品介绍</button><button id="sculpture-close">返回展厅 ✕</button></div></header><div class="sculpture-stage" aria-label="雕塑3D查看器：拖动旋转，滚轮或双指缩放，右键或双指平移"></div><div class="sculpture-status" role="status"></div><footer class="sculpture-footer"><p>拖动旋转 · 滚轮 / 双指缩放 · 右键 / 双指平移</p><div><button id="sculpture-reset">重置视角</button><button id="sculpture-rotate" aria-pressed="false">自动旋转</button><button id="sculpture-grid" aria-pressed="false">参考网格</button></div><small class="sculpture-credit"></small></footer>`;
   document.body.append(this.root);
@@ -50,7 +50,7 @@ export class SculptureViewer {
    const model=await loadSculpture(this.sculpture!.id,(loaded,total)=>{if(token===this.token)status.textContent=`正在载入雕塑… ${Math.min(100,Math.round(loaded/total*100))}%`;});
    if(token!==this.token)return;this.model=model.clone(true);scene.add(this.model);this.reset();status.hidden=true;
   }catch(error){
-   if(token!==this.token)return;this.release();status.hidden=false;status.replaceChildren();const message=document.createElement('p');message.textContent='雕塑载入失败，请检查资源后重试。';const retry=document.createElement('button');retry.textContent='重新载入';retry.addEventListener('click',()=>void this.mount());status.append(message,retry);console.error(error);
+   if(token!==this.token)return;this.release();status.hidden=false;status.replaceChildren();const message=document.createElement('p');message.textContent='雕塑载入失败，请检查资源后重试。';const retry=document.createElement('button');retry.textContent='重新载入';retry.addEventListener('click',()=>void this.mount());status.append(message,retry);this.onLoadError();console.error(error);
   }
  }
  private reset(){if(!this.controls)return;this.controls.target.set(0,1.05,0);this.camera.position.set(this.distance*.45,1.05+this.distance*.2,this.distance*.87);this.camera.near=.01;this.camera.far=Math.max(50,this.distance*5);this.camera.updateProjectionMatrix();this.controls.update();}

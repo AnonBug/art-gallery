@@ -37,9 +37,10 @@ export class Gallery {
  private roomRoots=new Map<string,THREE.Group>();private viewProjection=new THREE.Matrix4();private frustum=new THREE.Frustum();
  private pictureLights:PictureLight[]=[];private lightPool:PictureLightPool;
  private activeRooms=new Set<string>();private lightingClock=1;
+ private lastReportedRoom:string|null=null;
  private renderDirty=true;private lastRenderPosition=new THREE.Vector3(Infinity,Infinity,Infinity);private lastRenderYaw=NaN;private lastRenderPitch=NaN;
  private sculptureDisplays=new Map<string,{root:THREE.Group;loading:Promise<void>|null;state:string}>();
- constructor(private container:HTMLElement, artworks:Artwork[], private onSelect:(a:Artwork,arrived:boolean,moving:boolean)=>void,private onOpen:(a:Artwork)=>void,private onInfo:(a:Artwork)=>void,private onStatus:(text:string)=>void,private onMouseMode:(locked:boolean,enabled:boolean)=>void,private onRoam:()=>void=()=>{},private onSculpture:(id:string)=>void=()=>{},private onSculptureInfo:(sculpture:Sculpture)=>void=()=>{}){
+ constructor(private container:HTMLElement, artworks:Artwork[], private onSelect:(a:Artwork,arrived:boolean,moving:boolean)=>void,private onOpen:(a:Artwork)=>void,private onInfo:(a:Artwork)=>void,private onStatus:(text:string)=>void,private onMouseMode:(locked:boolean,enabled:boolean)=>void,private onRoam:()=>void=()=>{},private onSculpture:(id:string)=>void=()=>{},private onSculptureInfo:(sculpture:Sculpture)=>void=()=>{},private onRoomChange:(id:string)=>void=()=>{}){
   this.renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   this.frames=new OrnateFrames(theme.frame,this.renderer.capabilities.getMaxAnisotropy());
   this.lightPool=new PictureLightPool(this.scene);
@@ -74,7 +75,9 @@ export class Gallery {
   this.pitch=target?Math.atan2(target.y-this.camera.position.y,Math.hypot(target.x-this.camera.position.x,target.z-this.camera.position.z)):0;
   this.selected=null;this.renderDirty=true;this.onRoam();this.onStatus(`${r.name} · ${sculptures.some(s=>s.room===id)?'点击雕塑，旋转细看':'点击画作，驻足审视'}`);
   if(exhibit)void this.ensureSculpture(exhibit).catch(()=>{});
+  this.reportRoom();
  }
+ private reportRoom(){const id=roomAt(this.camera.position)?.id;if(id&&id!==this.lastReportedRoom){this.lastReportedRoom=id;this.onRoomChange?.(id);}}
  async preview(id:string){
   const r=roomFor(id),exhibit=sculptures.find(s=>s.room===id);if(exhibit)await this.ensureSculpture(exhibit);
   await Promise.all(this.hung.filter(h=>(h.a.room??'rembrandt')===id).map(h=>this.previewTexture(h)));
@@ -350,7 +353,7 @@ export class Gallery {
   let side=(this.keys.has('KeyD')||this.keys.has('ArrowRight')?1:0)-(this.keys.has('KeyA')||this.keys.has('ArrowLeft')?1:0)+this.stick.x;
   const length=Math.hypot(forward,side);if(length){if(length>1){forward/=length;side/=length;}const s=dt*2.65,p=this.camera.position;const next=moveOnFloor(p,{x:p.x+(-Math.sin(this.yaw)*forward+Math.cos(this.yaw)*side)*s,z:p.z+(-Math.cos(this.yaw)*forward-Math.sin(this.yaw)*side)*s});p.x=next.x;p.z=next.z;this.manual=true;this.onStatus('自由漫游 · 点击画作，驻足审视');}
  }
- this.camera.rotation.set(this.pitch,this.yaw,0,'YXZ');this.updateVisibility(dt);this.lodClock+=dt;if(this.lodClock>.7){this.lodClock=0;for(const h of this.hung){if(!h.group.visible)continue;const distance=this.camera.position.distanceTo(h.center);const projectedPixels=h.a.height/distance*this.container.clientHeight/(2*Math.tan(this.camera.fov*Math.PI/360))*this.renderer.getPixelRatio();this.loadLOD(h,projectedPixels>1450?2:projectedPixels>500?1:0);}}
+ this.reportRoom();this.camera.rotation.set(this.pitch,this.yaw,0,'YXZ');this.updateVisibility(dt);this.lodClock+=dt;if(this.lodClock>.7){this.lodClock=0;for(const h of this.hung){if(!h.group.visible)continue;const distance=this.camera.position.distanceTo(h.center);const projectedPixels=h.a.height/distance*this.container.clientHeight/(2*Math.tan(this.camera.fov*Math.PI/360))*this.renderer.getPixelRatio();this.loadLOD(h,projectedPixels>1450?2:projectedPixels>500?1:0);}}
  this.updateHover();const now=performance.now();this.floorMarker.animate(now);this.destinationMarker.animate(now);this.hoverHighlight.animate(dt,now);this.renderer.render(this.scene,this.camera);
  this.renderDirty=false;this.lastRenderPosition.copy(this.camera.position);this.lastRenderYaw=this.yaw;this.lastRenderPitch=this.pitch;
  }
