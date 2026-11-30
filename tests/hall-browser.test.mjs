@@ -8,7 +8,8 @@ import {assetPath,DEFAULT_ASSET_BASE_URL} from '../src/asset-path.mjs';
 
 async function fixture(){
  class Element extends EventTarget{
-  hidden=false;attributes=new Map();nodes=new Map();dataset={};
+  hidden=false;attributes=new Map();nodes=new Map();dataset={};children=[];
+  append(...nodes){this.children.push(...nodes);}
   setAttribute(key,value){this.attributes.set(key,value);}focus(){this.focused=true;}replaceChildren(){}
   querySelector(selector){if(selector.startsWith('[data-room='))return cards.find(c=>selector.includes(`"${c.dataset.room}"`));if(!this.nodes.has(selector))this.nodes.set(selector,new Element());return this.nodes.get(selector);}
   querySelectorAll(){return cards;}
@@ -18,7 +19,10 @@ async function fixture(){
  const source=(await fs.readFile(new URL('../src/hall-browser.ts',import.meta.url),'utf8')).replaceAll('import.meta.env.BASE_URL',JSON.stringify('/'));
  const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  const exports={},captures=[],changes=[],entered=[],previews=[];
- const modules={'./museum-layout.mjs':{rooms},'./asset-path.mjs':{assetPath},'./sculpture-model':{sculptures:[{room:'sculpture'},{room:'nefertiti'}]}};
+ const registration={};
+ const registrationSource=await fs.readFile(new URL('../src/registration.ts',import.meta.url),'utf8');
+ vm.runInNewContext(ts.transpileModule(registrationSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:registration,document});
+ const modules={'./registration':registration,'./museum-layout.mjs':{rooms},'./asset-path.mjs':{assetPath},'./sculpture-model':{sculptures:[{room:'sculpture'},{room:'nefertiti'}]}};
  vm.runInNewContext(code,{exports,require:id=>modules[id],document});
  const browser=new exports.HallBrowser([],async id=>{captures.push(id);return 'data:image/webp;base64,preview';},id=>entered.push(id),()=>changes.push(browser.isOpen),id=>previews.push(id));
  return {browser,cards,captures,changes,entered,previews,focus};
@@ -27,6 +31,10 @@ async function fixture(){
 test('首次加载不显示展厅选择或生成预览，首次手动打开也能直接关闭返回漫游',async()=>{
  const {browser,captures,changes,focus}=await fixture();
  assert.equal(browser.isOpen,false);assert.deepEqual(captures,[]);assert.deepEqual(changes,[]);
+ const registration=browser.root.querySelector('.hall-bottom').children[0];
+ assert.equal(registration.textContent,'豫ICP备2026061510号-1');
+ assert.equal(registration.href,'https://beian.miit.gov.cn/');
+ assert.equal(registration.rel,'noopener noreferrer');
  const covers=[...browser.root.innerHTML.matchAll(/<img src="([^"]+)"/g)].map(match=>match[1]);
  assert.equal(covers.length,5);
  assert.ok(covers.every(url=>url.startsWith(DEFAULT_ASSET_BASE_URL+'assets/')));
