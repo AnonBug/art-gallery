@@ -41,7 +41,7 @@
 | 米开朗基罗《蹲伏的男孩》 | 6,023,996字节 | [Scan-the-World / Zenodo](https://zenodo.org/records/21353106)，[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
 | 《奈费尔提蒂王后半身像》 | 12,178,252字节 | [柏林国立博物馆 / TrigonArt 2008年扫描](https://www.smb.museum/en/museums-institutions/aegyptisches-museum-und-papyrussammlung/collection-research/bust-of-nefertiti/the-replica/)，[CC BY-NC-SA 3.0 DE](https://creativecommons.org/licenses/by-nc-sa/3.0/de/) |
 
-奈费尔提蒂使用已压缩的GLB，保留200万个三角面、4096×4096彩色贴图、Draco压缩和原彩绘材质。《蹲伏的男孩》源模型无材质，应用统一暖白石材。来源、署名、校验值与转换说明分别保存在 [男孩模型元数据](https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com/art-gallery/releases/835e10133392/assets/sculptures/crouching-boy/metadata.json) 和 [王后模型元数据](https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com/art-gallery/releases/835e10133392/assets/sculptures/nefertiti/metadata.json)。
+奈费尔提蒂使用已压缩的GLB，保留200万个三角面、4096×4096彩色贴图、Draco压缩和原彩绘材质。《蹲伏的男孩》源模型无材质，应用统一暖白石材。来源、署名、校验值与转换说明分别保存在 [男孩模型元数据](https://assets.halfbvg.com/art-gallery/releases/835e10133392/assets/sculptures/crouching-boy/metadata.json) 和 [王后模型元数据](https://assets.halfbvg.com/art-gallery/releases/835e10133392/assets/sculptures/nefertiti/metadata.json)。
 
 - [sculptures.json](../src/data/sculptures.json)：两件雕塑的展厅、模型、封面、介绍、署名与许可。
 - [sculpture-model.ts](../src/sculpture-model.ts)：按作品ID独立缓存和重试，展厅与细看共享解码后的几何与材质。Draco解码器与模型从同一个 OSS 版本目录加载。
@@ -77,7 +77,7 @@ npm run dev
 当前默认资源根地址在 `src/asset-path.mjs`：
 
 ```text
-https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com/art-gallery/releases/835e10133392/
+https://assets.halfbvg.com/art-gallery/releases/835e10133392/
 ```
 
 资源目录需保持为 `<release>/assets/artworks/...`、`<release>/assets/sculptures/...`、`<release>/assets/draco/...`。作品配置仍使用 `/assets/...`，统一在应用边界转换；网站首页链接和 Vite 构建文件继续使用 Pages 的子目录前缀。DZI 的相对瓦片地址自然落在同一 OSS release 下。
