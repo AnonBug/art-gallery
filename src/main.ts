@@ -1,3 +1,4 @@
+import {registrationLink} from './registration';
 import './style.css';
 import data from './data/artworks.json';
 import storyData from './data/stories.json';
@@ -82,7 +83,7 @@ function openInfo(a:Artwork){
  const scaleNote=(a.displayScale??1)===1?'展厅内画面按原作尺寸以 1:1 米制展示':`展厅内画面按原作宽、高各放大 ${a.displayScale} 倍展示（高 ${Number(a.height.toFixed(3))} × 宽 ${Number(a.width.toFixed(3))} 米），原作尺寸见上方记录`;
  const link=document.createElement('a');link.href=a.source;link.target='_blank';link.rel='noopener noreferrer';link.textContent='查看来源页面 ↗';content.append(link,el('p',`${scaleNote}；装饰画框为数字设计。高清细看支持滚轮或双指缩放、拖动查看画作细节。`));showInfo();
 }
-function genericInfo(title:string,paragraphs:string[]){infoAnalytics=null;trackGalleryEvent('gallery_help_open');const content=document.querySelector<HTMLElement>('#info-content')!;content.replaceChildren(el('span','漫览 / MANLAN'),Object.assign(el('h2',title),{id:'info-title'}),...paragraphs.map(p=>el('p',p)));appendAnalyticsNotice(content);showInfo();}
+function genericInfo(title:string,paragraphs:string[]){infoAnalytics=null;trackGalleryEvent('gallery_help_open');const content=document.querySelector<HTMLElement>('#info-content')!;content.replaceChildren(el('span','漫览 / MANLAN'),Object.assign(el('h2',title),{id:'info-title'}),...paragraphs.map(p=>el('p',p)));appendAnalyticsNotice(content);content.append(registrationLink());showInfo();}
 function closeInfo(resume=false){info.hidden=true;syncSuspension();previousFocus?.focus();if(resume)syncSuspension(true);}
 info.querySelector('.info-close')!.addEventListener('click',()=>closeInfo(true));info.addEventListener('click',e=>{if(e.target===info)closeInfo(true);});
 document.querySelector('#enter-gallery')!.addEventListener('click',()=>{trackGalleryEvent('gallery_enter',{hall:hallLabel(currentRoom)});gallery?.enter();});

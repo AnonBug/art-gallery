@@ -88,3 +88,8 @@
 .analytics-notice button{display:block;margin-top:8px;background:#e4ddca;color:var(--ink);border-color:#9b8e6b66;min-height:44px;font-size:12px}
 .analytics-notice button:hover{background:#d8cfb7}
 .analytics-notice button:disabled{cursor:default;opacity:.7}
+
+.hall-bottom{flex-wrap:wrap;gap:12px}
+.registration{display:block;font-size:11px;line-height:1.6;text-decoration:none}
+.registration:hover{text-decoration:underline}
+#info-content>.registration{margin-top:24px;padding-top:16px;border-top:1px solid #b7a98655}
