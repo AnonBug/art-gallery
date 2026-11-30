@@ -1,4 +1,4 @@
-export const DEFAULT_ASSET_BASE_URL = 'https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com/art-gallery/releases/835e10133392/';
+export const DEFAULT_ASSET_BASE_URL = 'https://assets.halfbvg.com/art-gallery/releases/835e10133392/';
 // Vite's dev proxy avoids requiring localhost in the bucket's CORS rules.
 export const ASSET_BASE_URL = import.meta.env?.DEV
  ? '/__gallery_assets/'
