@@ -10,4 +10,4 @@
 
 验收必须看 Actions 的 deploy job 成功，并核对 https://gallery.halfbvg.com/__deployment.json 中 commit 等于 main SHA。`verify` 只检查上传/解包，不能代表部署完成。重跑同一提交使用新的 run_attempt；不要手动伪造较大的 run_number，否则会阻止后续正常发布。
 
-GitHub Pages 继续使用 `.env.production` 中的 Umami Cloud 配置。服务器版使用 `stats.halfbvg.com` 自建 Umami；帮助中的统计说明根据构建配置选择服务及存储位置，退出设置只作用于当前域名。媒体继续从既有 OSS 版本读取，不上传图片。
+GitHub Pages 与服务器版均使用 `stats.halfbvg.com` 自建 Umami，共用独立画廊站点 ID `f7e9f621-cbbc-478b-9b4f-62de0a94191b`。Pages 的 `.env.production` 白名单为 `anonbug.github.io`，服务器工作流覆盖为 `gallery.halfbvg.com`；帮助中的统计说明根据构建配置选择服务及存储位置，退出设置只作用于当前域名。媒体继续从既有 OSS 版本读取，不上传图片。

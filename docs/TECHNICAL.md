@@ -108,7 +108,7 @@ SHARP_IGNORE_GLOBAL_LIBVIPS=1 npm ci
 
 ## 访问统计与加载错误
 
-埋点沿用「名画在哪里」的 Umami Cloud 方案。构建时设置 `VITE_UMAMI_WEBSITE_ID`、`VITE_UMAMI_SCRIPT_URL=https://cloud.umami.is/script.js` 和 `VITE_UMAMI_DOMAINS=anonbug.github.io`；ID 和域名均为公开配置，不使用 API 密钥。可在 CI 环境或 `.env.production.local` 提供，修改后重新构建部署。缺少配置、本地开发、域名不匹配、DNT 开启或访客已退出时均不加载统计脚本。即使统计服务被拦截或超时，也不影响画廊浏览。
+GitHub Pages 和服务器版均使用自建 Umami。构建时设置 `VITE_UMAMI_WEBSITE_ID`、`VITE_UMAMI_SCRIPT_URL=https://stats.halfbvg.com/script.js` 和 `VITE_UMAMI_DOMAINS=anonbug.github.io`；ID 和域名均为公开配置，不使用 API 密钥。可在 CI 环境或 `.env.production.local` 提供，修改后重新构建部署。缺少配置、本地开发、域名不匹配、DNT 开启或访客已退出时均不加载统计脚本。即使统计服务被拦截或超时，也不影响画廊浏览。
 
 `src/analytics.ts` 负责脚本加载、最多20项的异步队列、事件发送与退出；`src/analytics-pages.ts` 只从馆藏和展厅目录生成虚拟页面，不读取浏览器的查询参数或任意哈希。关闭自动页面/点击采集，由应用状态主动上报：
 
@@ -134,7 +134,7 @@ SHARP_IGNORE_GLOBAL_LIBVIPS=1 npm ci
 
 事件保留触发时的页面。`artwork` 为「作品名 [目录ID]」，`hall` 为厅名；不传每张瓦片、资源完整地址、原始报错、鼠标坐标或连续移动轨迹。同轮瓦片错误只报一次，恢复后再次失败或手动重新加载可以开启新一轮。HTTP `0` 可能是网络、CORS 或请求中断，不能仅靠它认定网速问题；具体错误继续在本地诊断面板查看。统计不保证离页前送达，也不代替资源监控。
 
-当前 `.env.production` 保存公开配置，沿用「名画在哪里」的 Umami 站点 `8eb9eaf5-f557-4262-aefe-f3ea7aeada0a`，无需额外站点名额。[打开统计看板](https://cloud.umami.is/analytics/us/websites/8eb9eaf5-f557-4262-aefe-f3ea7aeada0a)，按 URL 包含 `/art-gallery/` 筛选画廊，并用 `gallery_` 前缀区分事件；未筛选的总览包含两个项目。以后使用独立站点，只需替换 ID。访客可在「? → 访问统计说明」关闭本浏览器统计；`umami.disabled` 与同域名的名画项目共用，存储不可用时仍会停用本次访问。页面说明数据保存在美国区域、访客数为去重估算，不提供屏幕或操作回放。
+当前 `.env.production` 保存 Pages 的公开配置，使用独立画廊站点 `f7e9f621-cbbc-478b-9b4f-62de0a94191b`。[打开统计后台](https://stats.halfbvg.com/)，选择画廊后可按 hostname 区分 `anonbug.github.io` 和 `gallery.halfbvg.com`；服务器工作流只覆盖允许上报的域名。原 Umami Cloud 历史数据不会自动迁移。访客可在「? → 访问统计说明」关闭本浏览器统计；`umami.disabled` 与同域名的名画项目共用，存储不可用时仍会停用本次访问。页面说明数据保存在阿里云上海服务器、访客数为去重估算，不提供屏幕或操作回放。
 
 ## 交互行为
 
